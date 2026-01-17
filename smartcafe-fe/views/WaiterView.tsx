@@ -5,7 +5,7 @@ import { CATEGORIES, SUGAR_OPTIONS, ICE_OPTIONS, TOPPING_OPTIONS, DRINK_CATEGORI
 import { MenuItem, OrderItem, OrderType, OrderStatus, SugarLevel, IceLevel, Topping, ItemSize, PromotionStyle, PaymentMethod } from '../types';
 import { askChefAI } from '../services/geminiService';
 import { calculateCartTotal } from '../promotionLogic';
-import { api } from '../services/api';
+import { api, getCurrentBranchId } from '../services/api';
 import { Search, Plus, Minus, Trash2, QrCode, Sparkles, Coffee, Save, Receipt, ShoppingBag, X, UtensilsCrossed, Package, Gift, Loader2, Ticket, CreditCard, CheckCircle2, Ban, AlertCircle, Check } from 'lucide-react';
 
 export const WaiterView: React.FC = () => {
@@ -150,6 +150,7 @@ export const WaiterView: React.FC = () => {
         const newOrder = {
           id: `dh-${Date.now()}`,
           tableId: orderType === OrderType.DINE_IN ? selectedTable : undefined,
+          branchId: getCurrentBranchId() || undefined,
           type: orderType,
           status: OrderStatus.PENDING,
           items: cart,

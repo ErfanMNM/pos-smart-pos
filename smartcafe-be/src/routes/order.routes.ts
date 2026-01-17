@@ -105,12 +105,13 @@ router.get('/active', async (req, res) => {
 // POST /api/orders - Create order
 router.post('/', async (req, res) => {
     try {
-        const { id, tableId, type, items, total, discount } = req.body;
+        const { id, tableId, branchId, type, items, total, discount } = req.body;
 
         const order = await prisma.order.create({
             data: {
                 id,
                 tableId,
+                branchId,
                 type,
                 status: 'PENDING',
                 total: total || 0,

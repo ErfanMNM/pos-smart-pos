@@ -52,7 +52,7 @@ export const api = {
 
     updateOrderStatus: async (orderId: string, status: string, data?: any) => {
         const res = await fetch(`${API_BASE}/orders/${orderId}/status`, {
-            method: 'PATCH',
+            method: 'PUT',
             headers: getAuthHeaders(),
             body: JSON.stringify({ status, ...data })
         });
@@ -70,7 +70,7 @@ export const api = {
 
     checkoutOrder: async (orderId: string, paymentData: any) => {
         const res = await fetch(`${API_BASE}/orders/${orderId}/checkout`, {
-            method: 'POST',
+            method: 'PUT',
             headers: getAuthHeaders(),
             body: JSON.stringify(paymentData)
         });
@@ -79,7 +79,7 @@ export const api = {
 
     cancelOrder: async (orderId: string, reason?: string) => {
         const res = await fetch(`${API_BASE}/orders/${orderId}/cancel`, {
-            method: 'POST',
+            method: 'PUT',
             headers: getAuthHeaders(),
             body: JSON.stringify({ reason })
         });
