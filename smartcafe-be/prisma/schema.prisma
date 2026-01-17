@@ -1,0 +1,418 @@
+// SmartCafe POS - Prisma Schema
+// Database: MySQL
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// =====================
+// BRANCH MANAGEMENT
+// =====================
+
+model Branch {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  address     String?
+  phone       String?
+  isActive    Boolean  @default(true)
+  isMain      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  floors      Floor[]
+  staff       Staff[]
+  orders      Order[]
+  inventory   BranchInventory[]
+  menuPrices  BranchMenuPrice[]
+  shifts      ShiftReport[]
+  expenses    Expense[]
+  timeLogs    TimeLog[]
+  workShifts  WorkShift[]
+  inventoryTx InventoryTransaction[]
+}
+
+model BranchInventory {
+  id           String   @id @default(uuid())
+  branchId     String
+  ingredientId String
+  currentStock Float    @default(0)
+  minStock     Float    @default(0)
+  
+  branch       Branch     @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  
+  @@unique([branchId, ingredientId])
+}
+
+model BranchMenuPrice {
+  id         String   @id @default(uuid())
+  branchId   String
+  menuItemId String
+  price      Float
+  
+  branch     Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  
+  @@unique([branchId, menuItemId])
+}
+
+// =====================
+// MENU & INVENTORY
+// =====================
+
+model MenuItem {
+  id          String   @id @default(uuid())
+  name        String
+  category    String
+  price       Float
+  description String   @db.Text
+  image       String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  sizes        ItemSize[]
+  recipe       RecipeItem[]
+  orderItems   OrderItem[]
+  branchPrices BranchMenuPrice[]
+}
+
+model ItemSize {
+  id              String   @id @default(uuid())
+  name            String   // S, M, L
+  priceAdjustment Float    @default(0)
+  menuItemId      String
+  menuItem        MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+}
+
+model Ingredient {
+  id           String   @id @default(uuid())
+  name         String
+  unit         String   // g, ml, kg, pcs
+  currentStock Float    @default(0)
+  minStock     Float    @default(0)
+  costPerUnit  Float    @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  recipes         RecipeItem[]
+  transactions    InventoryTransaction[]
+  branchInventory BranchInventory[]
+}
+
+model RecipeItem {
+  id           String     @id @default(uuid())
+  quantity     Float
+  menuItemId   String
+  ingredientId String
+  menuItem     MenuItem   @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+
+  @@unique([menuItemId, ingredientId])
+}
+
+model InventoryTransaction {
+  id           String   @id @default(uuid())
+  ingredientId String
+  branchId     String?
+  type         String   // IMPORT, EXPORT, ADJUSTMENT
+  quantity     Float
+  cost         Float?   // Tổng giá trị (chỉ dùng cho nhập)
+  reason       String?
+  staffId      String?
+  createdAt    DateTime @default(now())
+
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  branch       Branch?    @relation(fields: [branchId], references: [id], onDelete: SetNull)
+}
+
+// =====================
+// ORDERS & TABLES
+// =====================
+
+model Floor {
+  id       String  @id @default(uuid())
+  name     String
+  branchId String?
+  
+  tables   Table[]
+  branch   Branch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  
+  @@unique([name, branchId])
+}
+
+model Table {
+  id       String  @id @default(uuid())
+  name     String
+  status   String  @default("AVAILABLE") // AVAILABLE, OCCUPIED, RESERVED
+  floorId  String
+  floor    Floor   @relation(fields: [floorId], references: [id], onDelete: Cascade)
+
+  orders       Order[]
+  reservations Reservation[]
+}
+
+model Topping {
+  id    String @id @default(uuid())
+  name  String
+  price Float
+}
+
+model Order {
+  id            String    @id @default(uuid())
+  tableId       String?
+  branchId      String?
+  type          String    // DINE_IN, TAKE_AWAY
+  status        String    @default("PENDING") // PENDING, PREPARING, READY, SERVED, COMPLETED, CANCELLED
+  total         Float     @default(0)
+  discount      Float     @default(0)
+  paymentMethod String?   // CASH, TRANSFER, CARD
+  cancelReason  String?
+  shiftId       String?
+  amountGiven   Float?
+  change        Float?
+  tip           Float?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  table       Table?       @relation(fields: [tableId], references: [id], onDelete: SetNull)
+  branch      Branch?      @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  shiftReport ShiftReport? @relation(fields: [shiftId], references: [id], onDelete: SetNull)
+  items       OrderItem[]
+}
+
+model OrderItem {
+  id         String  @id @default(uuid())
+  orderId    String
+  menuItemId String
+  name       String  // Snapshot of item name
+  price      Float   // Snapshot of price
+  quantity   Int
+  note       String?
+  size       String? // Selected size name
+  sugar      String? // 0%, 30%, 50%, 70%, 100%
+  ice        String? // Nóng, 0%, 50%, 100%, Đá riêng
+  toppings   Json?   // Array of toppings as JSON
+
+  order    Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItem MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+}
+
+// =====================
+// CUSTOMERS & RESERVATIONS
+// =====================
+
+model Customer {
+  id        String   @id @default(uuid())
+  name      String
+  phone     String   @unique
+  points    Int      @default(0)
+  type      String   @default("NORMAL") // NORMAL, MEMBER, VIP
+  lastVisit DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Reservation {
+  id           String   @id @default(uuid())
+  customerName String
+  phone        String
+  peopleCount  Int
+  time         DateTime
+  status       String   @default("PENDING") // PENDING, CONFIRMED, ARRIVED, CANCELLED
+  note         String?
+  tableId      String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  table Table? @relation(fields: [tableId], references: [id], onDelete: SetNull)
+}
+
+// =====================
+// STAFF & HR
+// =====================
+
+model Role {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  permissions Json     // Array of permission keys
+  isSystem    Boolean  @default(false)
+  color       String?  // CSS class
+
+  staff Staff[]
+}
+
+model Staff {
+  id         String   @id @default(uuid())
+  name       String
+  phone      String   @unique
+  password   String?  // Mật khẩu đăng nhập (hashed)
+  roleId     String
+  branchId   String?
+  hourlyRate Float    @default(0)
+  pinCode    String
+  isActive   Boolean  @default(true)
+  avatar     String?
+  preferences Json?   // StaffPreferences as JSON
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  role       Role        @relation(fields: [roleId], references: [id])
+  branch     Branch?     @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  workShifts WorkShift[]
+  timeLogs   TimeLog[]
+  timeOffRequests TimeOffRequest[]
+}
+
+model ShiftTemplate {
+  id        String  @id @default(uuid())
+  name      String
+  startTime String  // "07:00"
+  endTime   String  // "12:00"
+  color     String  // CSS class
+}
+
+model WorkShift {
+  id         String   @id @default(uuid())
+  staffId    String
+  branchId   String?
+  date       DateTime // Date only
+  startTime  String   // "08:00"
+  endTime    String   // "16:00"
+  templateId String?
+  note       String?
+  roleId     String?
+  isOvertime Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  staff  Staff   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  branch Branch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+}
+
+model TimeLog {
+  id               String   @id @default(uuid())
+  staffId          String
+  branchId         String?
+  date             DateTime // Date only
+  checkIn          DateTime
+  checkOut         DateTime?
+  locationVerified Boolean  @default(false)
+  latitude         Float?
+  longitude        Float?
+  address          String?
+  lateMinutes      Int?
+  adjustment       Float?   // Tiền thưởng/phạt
+  note             String?
+  createdAt        DateTime @default(now())
+
+  staff  Staff   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  branch Branch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+}
+
+model TimeOffRequest {
+  id          String   @id @default(uuid())
+  staffId     String
+  startDate   DateTime
+  endDate     DateTime
+  type        String   // LEAVE, SICK, UNPAID
+  reason      String
+  status      String   @default("PENDING") // PENDING, APPROVED, REJECTED
+  requestDate DateTime @default(now())
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+}
+
+// =====================
+// PROMOTIONS
+// =====================
+
+model Promotion {
+  id           String   @id @default(uuid())
+  code         String   @unique // Max 3 chars
+  name         String
+  description  String   @db.Text
+  type         String   // DISCOUNT_BILL, BUY_X_GET_Y, COMBO_FIXED, DISCOUNT_ITEM
+  isActive     Boolean  @default(true)
+  priority     Int      @default(0)
+  style        String   // GOLD, PINK, BLUE, GREEN, PURPLE, DARK
+  customColor  String?  // Hex color
+
+  // Logic fields as JSON
+  schedule     Json     // PromotionSchedule
+  conditions   Json     // PromotionConditions
+  audience     Json     // Array of TargetAudience
+
+  // Specific Rules
+  comboConfig  Json?    // ComboConfig
+  benefitConfig Json?   // BenefitConfig
+
+  // Simple Discount
+  discountValue Float   @default(0)
+  discountUnit  String  // PERCENT, FIXED_AMOUNT
+
+  // Controls
+  limits       Json     // PromotionLimits
+  stats        Json     // PromotionStats
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// =====================
+// FINANCE & REPORTS
+// =====================
+
+model Expense {
+  id       String   @id @default(uuid())
+  name     String
+  amount   Float
+  category String   // FIXED, VARIABLE, MARKETING
+  branchId String?
+  note     String?
+  date     DateTime
+  createdAt DateTime @default(now())
+  
+  branch   Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
+}
+
+model ShiftReport {
+  id              String   @id @default(uuid())
+  branchId        String?
+  startTime       DateTime
+  endTime         DateTime
+  totalOrders     Int
+  totalRevenue    Float
+  revenueByMethod Json     // { CASH: number, TRANSFER: number, CARD: number }
+  startCash       Float
+  cashSales       Float
+  expectedCash    Float
+  actualCash      Float
+  variance        Float
+  staffName       String?
+  createdAt       DateTime @default(now())
+
+  orders Order[]
+  branch Branch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+}
+
+// =====================
+// APP CONFIG
+// =====================
+
+model AppConfig {
+  id             String @id @default("default")
+  appName        String @default("SmartCafe POS")
+  theme          String @default("espresso")
+  customColor    String?
+  fontFamily     String @default("Roboto")
+  borderRadius   String @default("1rem")
+  customerScreen Json   // CustomerScreenConfig
+  payroll        Json   // PayrollConfig
+  updatedAt      DateTime @updatedAt
+}

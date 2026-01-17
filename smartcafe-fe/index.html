@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>SmartCafe POS</title>
+    <!-- Imported Fonts: Roboto, Inter, Playfair Display, Montserrat, Oswald, Lato -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Lato:wght@300;400;700&family=Montserrat:wght@300;400;500;600;700&family=Oswald:wght@300;400;500;700&family=Playfair+Display:wght@400;500;600;700&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['var(--font-family)', 'sans-serif'],
+              serif: ['Playfair Display', 'serif'],
+              mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', "Liberation Mono", "Courier New", 'monospace'],
+            },
+            colors: {
+              // Using CSS Variables for Dynamic Theming
+              primary: {
+                50: 'var(--color-primary-50)',
+                100: 'var(--color-primary-100)',
+                200: 'var(--color-primary-200)',
+                300: 'var(--color-primary-300)',
+                400: 'var(--color-primary-400)',
+                500: 'var(--color-primary-500)', 
+                600: 'var(--color-primary-600)',
+                700: 'var(--color-primary-700)',
+                800: 'var(--color-primary-800)',
+                900: 'var(--color-primary-900)',
+              },
+              secondary: {
+                100: '#f5f5f5', // Surface
+                200: '#eeeeee',
+                300: '#e0e0e0',
+                900: '#212121', // On Surface
+              }
+            },
+            borderRadius: {
+              'theme': 'var(--border-radius)',
+              '4xl': '2rem',
+              '5xl': '2.5rem',
+            },
+            animation: {
+              'slide-up': 'slideUp 0.3s ease-out forwards',
+              'shimmer': 'shimmer 2.5s infinite linear',
+            },
+            keyframes: {
+              slideUp: {
+                '0%': { transform: 'translateY(100%)' },
+                '100%': { transform: 'translateY(0)' },
+              },
+              shimmer: {
+                '0%': { left: '-100%' },
+                '100%': { left: '200%' }
+              }
+            }
+          }
+        }
+      }
+    </script>
+  <script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@^19.2.3",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
+    "react/": "https://esm.sh/react@^19.2.3/",
+    "lucide-react": "https://esm.sh/lucide-react@^0.562.0",
+    "@google/genai": "https://esm.sh/@google/genai@^1.34.0"
+  }
+}
+</script>
+<style>
+  /* Default Theme Variables */
+  :root {
+    --color-primary-50: #efebe9;
+    --color-primary-100: #d7ccc8;
+    --color-primary-200: #bcaaa4;
+    --color-primary-300: #a1887f;
+    --color-primary-400: #8d6e63;
+    --color-primary-500: #795548;
+    --color-primary-600: #6d4c41;
+    --color-primary-700: #5d4037;
+    --color-primary-800: #4e342e;
+    --color-primary-900: #3e2723;
+    
+    --font-family: 'Roboto';
+    --border-radius: 1rem; /* 16px default */
+  }
+  
+  /* Hide Scrollbar but keep functionality */
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+</style>
+<link rel="stylesheet" href="/index.css">
+</head>
+  <body class="bg-[#fdfcfb] text-gray-900 font-sans selection:bg-primary-200">
+    <div id="root"></div>
+  <script type="module" src="/index.tsx"></script>
+</body>
+</html>

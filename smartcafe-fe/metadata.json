@@ -1,0 +1,7 @@
+{
+  "name": "SmartCafe F&B POS",
+  "description": "A comprehensive Coffee Shop management system featuring Waiter ordering with AI assistance, a POS for cashiers, and a Kitchen Display System (KDS).",
+  "requestFramePermissions": [
+    "geolocation"
+  ]
+}
