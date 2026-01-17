@@ -128,7 +128,7 @@ export const WaiterView: React.FC = () => {
   };
 
   const combinedItemsForCalc = [...existingItems, ...cart];
-  const { subtotal, discount, finalTotal } = calculateCartTotal(combinedItemsForCalc, menuItems, promotions);
+  const { subtotal, discount, finalTotal, appliedPromotions } = calculateCartTotal(combinedItemsForCalc, menuItems, promotions);
   const totalItemsCount = combinedItemsForCalc.reduce((sum, i) => sum + i.quantity, 0);
 
   const handlePlaceOrder = async () => {
@@ -382,9 +382,29 @@ export const WaiterView: React.FC = () => {
         </div>
 
         <div className="p-6 md:p-8 bg-gray-50 border-t">
-          <div className="flex justify-between mb-4 items-center">
-            <span className="text-gray-500 text-sm font-bold uppercase tracking-wider">Tổng thanh toán</span>
-            <span className="font-black text-2xl text-primary-800">{finalTotal.toLocaleString()}đ</span>
+          <div className="space-y-2 mb-4">
+            {discount > 0 && (
+              <>
+                <div className="flex justify-between items-center text-gray-500 text-sm">
+                  <span>Tạm tính</span>
+                  <span className="font-medium">{subtotal.toLocaleString()}đ</span>
+                </div>
+                {appliedPromotions.map((promoName, idx) => (
+                  <div key={idx} className="flex justify-between items-center text-green-600 text-xs">
+                    <span className="flex items-center gap-1"><Ticket size={12} /> {promoName}</span>
+                  </div>
+                ))}
+                <div className="flex justify-between items-center text-red-500 text-sm font-bold">
+                  <span>Giảm giá</span>
+                  <span>-{discount.toLocaleString()}đ</span>
+                </div>
+                <div className="border-t border-dashed border-gray-300 my-2"></div>
+              </>
+            )}
+            <div className="flex justify-between items-center">
+              <span className="text-gray-500 text-sm font-bold uppercase tracking-wider">Tổng thanh toán</span>
+              <span className="font-black text-2xl text-primary-800">{finalTotal.toLocaleString()}đ</span>
+            </div>
           </div>
 
           <div className="flex flex-col gap-2">

@@ -77,7 +77,7 @@ router.put('/:id', async (req, res) => {
 });
 
 // PUT /api/promotions/:id/toggle - Toggle promotion active status
-router.put('/:id/toggle', async (req, res) => {
+router.patch('/:id/toggle', async (req, res) => {
     try {
         const promotion = await prisma.promotion.findUnique({ where: { id: req.params.id } });
         if (!promotion) return res.status(404).json({ error: 'Promotion not found' });
