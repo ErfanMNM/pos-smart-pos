@@ -59,11 +59,11 @@ export const api = {
         return handleResponse(res);
     },
 
-    updateOrderItems: async (orderId: string, items: any[]) => {
+    updateOrderItems: async (orderId: string, items: any[], total: number, discount: number) => {
         const res = await fetch(`${API_BASE}/orders/${orderId}/items`, {
             method: 'PUT',
             headers: getAuthHeaders(),
-            body: JSON.stringify({ items })
+            body: JSON.stringify({ items, total, discount })
         });
         return handleResponse(res);
     },

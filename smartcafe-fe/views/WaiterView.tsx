@@ -157,7 +157,7 @@ export const WaiterView: React.FC = () => {
           total: calc.finalTotal,
           discount: calc.discount
         };
-        await api.submitOrder(newOrder);
+        await api.createOrder(newOrder);
         dispatch({ type: 'ADD_ORDER', payload: newOrder });
         setCart([]);
         setSelectedTable('');
