@@ -64,14 +64,12 @@ router.get('/', async (req, res) => {
             prisma.floor.findMany({
                 where: branchFilter
             }),
-            // Orders with items (filtered by branch, last 30 days + today's active)
+            // Orders: Only fetch ACTIVE orders (not COMPLETED/CANCELLED) for real-time POS/Kitchen use
+            // COMPLETED orders are only needed for reports, fetched separately
             prisma.order.findMany({
                 where: {
                     ...(branchId ? { branchId } : {}),
-                    OR: [
-                        { status: { in: ['PENDING', 'PREPARING', 'READY', 'SERVED'] } },
-                        { createdAt: { gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) } }
-                    ]
+                    status: { in: ['PENDING', 'PREPARING', 'READY', 'SERVED'] }
                 },
                 include: { items: true },
                 orderBy: { createdAt: 'desc' }

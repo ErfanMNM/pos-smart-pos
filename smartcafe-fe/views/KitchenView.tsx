@@ -14,7 +14,9 @@ export const KitchenView: React.FC<KitchenViewProps> = ({ standalone = false }) 
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [isPolling, setIsPolling] = useState(true);
   const [lastOrderCount, setLastOrderCount] = useState(0);
+  const [isUpdating, setIsUpdating] = useState(false); // Prevents polling during status updates
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const pendingRefreshRef = useRef(false); // Signals that a refresh is needed after update
 
   // Filter out completed/paid orders
   const activeOrders = state.orders.filter(
@@ -33,6 +35,12 @@ export const KitchenView: React.FC<KitchenViewProps> = ({ standalone = false }) 
     if (!isPolling) return;
 
     const pollOrders = async () => {
+      // Skip polling while an update is in progress to prevent race conditions
+      if (isUpdating) {
+        pendingRefreshRef.current = true;
+        return;
+      }
+
       try {
         const data = await api.getInitialData();
         dispatch({ type: 'SET_INITIAL_DATA', payload: data });
@@ -55,7 +63,22 @@ export const KitchenView: React.FC<KitchenViewProps> = ({ standalone = false }) 
 
     const interval = setInterval(pollOrders, 5000); // Poll every 5 seconds
     return () => clearInterval(interval);
-  }, [isPolling, lastOrderCount, soundEnabled, dispatch]);
+  }, [isPolling, lastOrderCount, soundEnabled, dispatch, isUpdating]);
+
+  // Force refresh data - used after status updates to get fresh server state
+  const refreshData = useCallback(async () => {
+    try {
+      const data = await api.getInitialData();
+      dispatch({ type: 'SET_INITIAL_DATA', payload: data });
+
+      const newActiveOrders = data.orders?.filter(
+        (o: any) => o.status !== 'COMPLETED' && o.status !== 'SERVED' && o.status !== 'CANCELLED'
+      ) || [];
+      setLastOrderCount(newActiveOrders.length);
+    } catch (error) {
+      console.error('Refresh error:', error);
+    }
+  }, [dispatch]);
 
   const handleStatusAdvance = async (order: Order) => {
     let nextStatus = order.status;
@@ -63,11 +86,21 @@ export const KitchenView: React.FC<KitchenViewProps> = ({ standalone = false }) 
     else if (order.status === OrderStatus.PREPARING) nextStatus = OrderStatus.READY;
 
     if (nextStatus !== order.status) {
+      setIsUpdating(true); // Pause polling during update
       try {
         await api.updateOrderStatus(order.id, nextStatus);
+        // Update local state immediately for responsive UI
         dispatch({ type: 'UPDATE_ORDER_STATUS', payload: { orderId: order.id, status: nextStatus } });
+        // Refresh from server to ensure consistency after a short delay
+        await new Promise(resolve => setTimeout(resolve, 500));
+        await refreshData();
       } catch (error) {
         showToast("Lỗi cập nhật trạng thái!", "error");
+        // Refresh to restore correct state on error
+        await refreshData();
+      } finally {
+        setIsUpdating(false);
+        pendingRefreshRef.current = false;
       }
     }
   };
